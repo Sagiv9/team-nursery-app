@@ -29,35 +29,28 @@ exports.renderProducts = async (req, res) => {
         });
     } catch (error) {
         console.error(error);
-        const categories = await Category.find();
-        const products = await Product.find()
-            .populate("category")
-            .populate("supplier");
+        
 
         res.status(500).render(`${req.session.user.role}/products`, {
             error: "An error occurred while fetching the products",
             user: req.session.user,
-            categories,
-            products,
+            categories: await Category.find(),
+            products: await Product.find().populate("category").populate("supplier"),
         });
     }
 };
 
 exports.addProduct = async (req, res) => {
     try {
-        const { name, price, category, description, image, supplier } =
-            req.body;
-        if (!name || !price || !category || !image || !supplier) {
-            const categories = await Category.find();
-            const products = await Product.find()
-                .populate("category")
-                .populate("supplier");
+        const { name, price, category, description, image } = req.body;
+        const supplier = req.session.user._id;
 
+        if (!name || !price || !category || !image) {
             return res.status(400).render(`${req.session.user.role}/products`, {
                 error: "Some fields are required",
                 user: req.session.user,
-                categories,
-                products,
+                categories: await Category.find(),
+                products: await Product.find().populate("category").populate("supplier"),
             });
         }
 
@@ -73,89 +66,116 @@ exports.addProduct = async (req, res) => {
 
         facebookController.postToFacebook(name, description, price);
 
-        
         res.redirect(`/${req.session.user.role}/products`);
     } catch (error) {
         console.error(error);
-        const categories = await Category.find();
-        const products = await Product.find()
-            .populate("category")
-            .populate("supplier");
-
         res.status(500).render(`${req.session.user.role}/products`, {
             error: "An error occurred while adding the product",
             user: req.session.user,
-            categories,
-            products,
+            categories: await Category.find(),
+            products: await Product.find().populate("category").populate("supplier"),
         });
     }
 };
+;
 
 exports.editProduct = async (req, res) => {
     try {
         const { id } = req.params;
-        const { name, price, category, description, image, supplier } =
-            req.body;
+        const { name, price, category, description, image } = req.body;
+        const user = req.session.user;
 
-        if (!name || !price || !category || !image || !supplier) {
-            const categories = await Category.find();
-            const products = await Product.find()
-                .populate("category")
-                .populate("supplier");
-
-            return res.status(400).render(`${req.session.user.role}/products`, {
+        if (!name || !price || !category || !image) {
+            return res.status(400).render(`${user.role}/products`, {
                 error: "Some fields are required",
-                user: req.session.user,
-                categories,
-                products,
+                user,
+                categories: await Category.find(),
+                products: await Product.find().populate("category").populate("supplier"),
             });
         }
 
+        const product = await Product.findById(id);
+        if (!product) {
+            return res.status(404).render(`${user.role}/products`, {
+                error: "Product not found",
+                user,
+                categories: await Category.find(),
+                products: await Product.find().populate("category").populate("supplier"),
+            });
+        }
+
+        // בדיקה אם המשתמש הוא ספק והמוצר שייך לו
+        if (user.role === 'supplier' && product.supplier.toString() !== user._id.toString()) {
+            return res.status(403).render(`${user.role}/products`, {
+                error: "You are not authorized to edit this product",
+                user,
+                categories: await Category.find(),
+                products: await Product.find().populate("category").populate("supplier"),
+            });
+        }
+
+        // עדכון המוצר
         await Product.findByIdAndUpdate(id, {
             name,
             price,
             category,
             description,
             image,
-            supplier,
         });
-        res.redirect(`/${req.session.user.role}/products`);
+
+        res.redirect(`/${user.role}/products`);
     } catch (error) {
         console.error(error);
-        const categories = await Category.find();
-        const products = await Product.find()
-            .populate("category")
-            .populate("supplier");
-
-        res.status(500).render(`${req.session.user.role}/products`, {
+        res.status(500).render(`${user.role}/products`, {
             error: "An error occurred while updating the product",
             user: req.session.user,
-            categories,
-            products,
+            categories: await Category.find(),
+            products: await Product.find().populate("category").populate("supplier"),
         });
     }
 };
+
+
 
 exports.deleteProduct = async (req, res) => {
     try {
         const { id } = req.params;
+        const user = req.session.user;
+
+        const product = await Product.findById(id);
+        if (!product) {
+            return res.status(404).render(`${user.role}/products`, {
+                error: "Product not found",
+                user,
+                categories: await Category.find(),
+                products: await Product.find().populate("category").populate("supplier"),
+            });
+        }
+
+        // בדיקה אם המשתמש הוא ספק והמוצר שייך לו
+        if (user.role === 'supplier' && product.supplier.toString() !== user._id.toString()) {
+            return res.status(403).render(`${user.role}/products`, {
+                error: "You are not authorized to delete this product",
+                user,
+                categories: await Category.find(),
+                products: await Product.find().populate("category").populate("supplier"),
+            });
+        }
+
+        // מחיקת המוצר
         await Product.findByIdAndDelete(id);
-        res.redirect(`/${req.session.user.role}/products`);
+        res.redirect(`/${user.role}/products`);
     } catch (error) {
         console.error(error);
-        const categories = await Category.find();
-        const products = await Product.find()
-            .populate("category")
-            .populate("supplier");
-
-        res.status(500).render(`${req.session.user.role}/products`, {
+        res.status(500).render(`${user.role}/products`, {
             error: "An error occurred while deleting the product",
             user: req.session.user,
-            categories,
-            products,
+            categories: await Category.find(),
+            products: await Product.find().populate("category").populate("supplier"),
         });
     }
 };
+
 
 // exports.addToCart = async (req, res) => {
 
