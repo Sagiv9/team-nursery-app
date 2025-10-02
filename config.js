@@ -1,6 +1,8 @@
 const mongoose = require("mongoose");
+require("dotenv").config();
 
-let uri = 'mongodb+srv://sagivsa:test1234@nursery.lagwrwp.mongodb.net/?retryWrites=true&w=majority&appName=Nursery'
+
+const uri = process.env.MONGO_URI;
 
 const connectDB = async () => {
     try {
